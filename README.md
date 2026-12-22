@@ -1,6 +1,6 @@
 # What do concept probes and steering vectors in a time-series foundation model measure?
 
-[![CI](https://github.com/Pearmaleka/tsfm-concepts/actions/workflows/ci.yml/badge.svg)](https://github.com/Pearmaleka/tsfm-concepts/actions/workflows/ci.yml)
+[![CI](https://github.com/Pearmaleka/Pearmaleka-tsfm-concept/actions/workflows/ci.yml/badge.svg)](https://github.com/Pearmaleka/Pearmaleka-tsfm-concept/actions/workflows/ci.yml)
 
 A controlled re-examination of the Chronos experiments in Wilinski et al., *Exploring
 Representations and Interventions in Time Series Foundation Models* (ICML 2025,
