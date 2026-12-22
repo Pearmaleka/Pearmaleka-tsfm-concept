@@ -55,7 +55,9 @@ Written while the experiments ran; items are closed or kept open at the end.
    50 steps, 4.50 over the last 50; the per-series noise in these corpora dominates the
    cross-entropy), and weights change by under 1%. The held-out errors do move (aperiodic
    ×0.89, sines ×1.42), so the fine-tunes are small but not inert. The pre-registered runs use
-   one training seed; two more seeds for tiny were added afterwards (exploratory).
+   one training seed; two more seeds for tiny were added afterwards (exploratory). They reproduce
+   the aperiodic result (×1.34-1.43) but not the periodic one (×0.93-1.06), so H7 on tiny is
+   seed-dependent rather than "not supported".
 7. **Random-init control.** With the transformers T5 initialiser the residual stream of an
    untrained model barely changes across blocks, so random-init accuracy is flat over layers.
    This is the standard control, but not the only possible one (e.g. layer-shuffled weights).

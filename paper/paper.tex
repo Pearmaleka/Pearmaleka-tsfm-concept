@@ -2,6 +2,7 @@
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb,booktabs,graphicx,hyperref,natbib}
 \usepackage[T1]{fontenc}
+\usepackage{lmodern}
 \input{numbers.tex}
 \graphicspath{{../figures/}}
 \title{Probes do not track capability: controls for concept probing and steering in a time-series foundation model}
@@ -143,6 +144,11 @@ which supports H7 on small. In neither case does the probe move: mean accuracy
 \EthreeSmallAperiodicProbeBefore{} before and \EthreeSmallAperiodicProbeAfter{} and
 \EthreeSmallPeriodicProbeAfter{} after, largest per-layer change
 \EthreeSmallPeriodicProbeMaxChange. The probe followed the ability neither down nor up.
+Two further training seeds for tiny (exploratory) give a factor of
+\EthreeTinyAperiodicSeedSineMin--\EthreeTinyAperiodicSeedSineMax{} on sines across the three
+aperiodic runs, and \EthreeTinyPeriodicSeedSineMin--\EthreeTinyPeriodicSeedSineMax{} across the
+three periodic runs, so whether periodic fine-tuning helps tiny depends on the seed. Across all
+\EthreeRuns{} fine-tunes the largest per-layer change in the probe is \EthreeProbeMaxAll.
 
 \subsection{E3b (exploratory): where the ability went}
 Because the noise-vs-sine probe is at ceiling, a constant probe could hide a change. We re-ran
@@ -169,8 +175,8 @@ last encoder layer.}
 
 \section{Discussion}
 Probe accuracy measured what is present in the representation, not what the model does with
-it. Across four fine-tunes the ability to forecast sines moved by $-6\%$ to $+42\%$ while the
-periodicity probe moved by at most 0.003; on tiny, the fine-tuned encoder alone accounts for
+it. Across \EthreeRuns{} fine-tunes the error on sines moved by \EthreeSinePctMin\% to
+\EthreeSinePctMax\% while the periodicity probe moved by at most \EthreeProbeMaxAll; on tiny, the fine-tuned encoder alone accounts for
 about half of the added error, while every linear readout of periodicity we tried stayed where
 it was. This is the TSFM counterpart of the
 language-model finding that decodability does not entail use \citep{ravichander2021probing},
@@ -184,7 +190,7 @@ against phase, position and random-direction controls.
 
 \textbf{Limitations.} Models up to Chronos-T5-base on CPU (the paper uses Chronos-T5-large and
 MOMENT-large), and steering only on tiny and small; the hard probing tasks reach ceiling, so E1
-cannot show growth with size; E3 uses synthetic corpora and short fine-tunes; E3b is
+cannot show growth with size; E3 uses synthetic corpora and short fine-tunes, with extra training seeds only for tiny; E3b is
 exploratory and on tiny only; the steering outcome is measured over half a source period, and
 the module swaps are not additive, so ``half'' is approximate. We do not show that the
 pretrained model uses the probed information either; only that probe accuracy did not follow

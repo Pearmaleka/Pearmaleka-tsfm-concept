@@ -115,7 +115,6 @@ def main():
                 f"{ps['before_last']:.3f} → {ps['after_last']:.3f} | "
                 f"{d['steer|PAPER|0.5']['before']:.3f} → {d['steer|PAPER|0.5']['after']:.3f} |"
             )
-    (ROOT / "results" / "e3_summary.json").write_text(json.dumps(out, indent=1, default=float))
     head = (
         "| Model | Fine-tuned on | Error on sines (scaled MAE) | Error on aperiodic series | "
         "Periodicity probe, mean over layers | Periodicity probe, last layer | Steering R², PAPER α=0.5 |\n"
@@ -125,6 +124,7 @@ def main():
     seeds = seed_table(r, out)
     if seeds:
         table += "\n\n" + seeds
+    (ROOT / "results" / "e3_summary.json").write_text(json.dumps(out, indent=1, default=float))
     (ROOT / "results" / "e3_table.md").write_text(table + "\n")
     print(table)
 

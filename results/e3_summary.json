@@ -366,5 +366,45 @@
   },
   "final_loss": 4.154056730270386,
   "first_loss": 4.110897989273071
- }
+ },
+ "tiny|aperiodic|seeds": [
+  {
+   "seed": 0,
+   "sine_ratio": 1.424365129307889,
+   "aper_ratio": 0.8905229417218138,
+   "probe_max_change": 0.0025000000000000577
+  },
+  {
+   "seed": 1,
+   "sine_ratio": 1.344776845641619,
+   "aper_ratio": 0.9029301104323537,
+   "probe_max_change": 0.0
+  },
+  {
+   "seed": 2,
+   "sine_ratio": 1.4323302387135777,
+   "aper_ratio": 0.8852197438562138,
+   "probe_max_change": 0.0
+  }
+ ],
+ "tiny|periodic|seeds": [
+  {
+   "seed": 0,
+   "sine_ratio": 1.060930357783004,
+   "aper_ratio": 1.0684323472044108,
+   "probe_max_change": 0.0
+  },
+  {
+   "seed": 1,
+   "sine_ratio": 0.9287875199117944,
+   "aper_ratio": 1.0781621516286253,
+   "probe_max_change": 0.0
+  },
+  {
+   "seed": 2,
+   "sine_ratio": 0.9774165124686612,
+   "aper_ratio": 1.0662404037868076,
+   "probe_max_change": 0.0025000000000000577
+  }
+ ]
 }

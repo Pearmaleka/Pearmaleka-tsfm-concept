@@ -50,7 +50,10 @@ labelled exploratory.
    (1.13-1.36; the pre-registered bar was ×1.25) and ×0.92. Fine-tuning small on periodic data
    lowers its error on sines ×0.94 (0.90-0.98); on tiny it did not (×1.06, 0.97-1.16). In all
    four runs the periodicity probe stays put at every layer (largest change 0.003): it moves
-   neither when the ability falls nor when it rises.
+   neither when the ability falls nor when it rises. Two more training seeds for tiny
+   (exploratory) reproduce the aperiodic result (×1.34 and ×1.43) and show that the periodic
+   one depends on the seed (×0.93 and ×0.98 against ×1.06 for seed 0); the probe changed by at
+   most 0.003 in all eight fine-tunes.
 5. **The ability is lost partly inside the encoder, where probes still see everything**
    (exploratory). The fine-tuned encoder stack alone raises sine error ×1.20, the decoder
    stack ×1.24, the tied embedding/head ×1.00. Encoder states change (CKA 0.84, relative
@@ -179,6 +182,17 @@ context's mean absolute value. Probe: E1's noise-vs-sine task.
 | tiny | periodic | 0.489 → 0.519 (×1.06) | 0.336 → 0.359 (×1.07) | 0.963 → 0.963 | 1.000 → 1.000 | 0.731 → 0.697 |
 | small | aperiodic | 0.415 → 0.512 (×1.23) | 0.328 → 0.302 (×0.92) | 0.971 → 0.971 | 0.997 → 0.997 | 0.620 → 0.665 |
 | small | periodic | 0.415 → 0.392 (×0.94) | 0.328 → 0.340 (×1.04) | 0.971 → 0.971 | 0.997 → 1.000 | 0.620 → 0.719 |
+
+Exploratory: other training seeds (data order and dropout), same evaluation.
+
+| Model | Fine-tuned on | Seed | Error on sines | Error on aperiodic series | Largest probe change |
+|---|---|---:|---:|---:|---:|
+| tiny | aperiodic | 0 | ×1.42 | ×0.89 | 0.003 |
+| tiny | aperiodic | 1 | ×1.34 | ×0.90 | 0.000 |
+| tiny | aperiodic | 2 | ×1.43 | ×0.89 | 0.000 |
+| tiny | periodic | 0 | ×1.06 | ×1.07 | 0.000 |
+| tiny | periodic | 1 | ×0.93 | ×1.08 | 0.000 |
+| tiny | periodic | 2 | ×0.98 | ×1.07 | 0.003 |
 <!-- /E3 -->
 
 Read down the columns: the error on sines moves between ×0.94 and ×1.42, in both directions,
@@ -229,7 +243,8 @@ See [`notes/critique.md`](notes/critique.md) for the full list. The main ones:
 - E3 uses synthetic corpora and short fine-tunes (600 steps for tiny, 300 for small, where each
   step accumulates four micro-batches of four series to fit in memory). The training loss is
   nearly flat and weights move by under 1%, yet held-out errors change; these are light-touch
-  fine-tunes. The pre-registered runs use one training seed; extra seeds for tiny are exploratory.
+  fine-tunes. The pre-registered runs use one training seed; two extra seeds for tiny (exploratory) agree on
+  the aperiodic result and show that the periodic one depends on the seed.
 - The outcome measure in E2 (a half-cycle sinusoid fit) is permissive. Random directions reach
   median R² 0.07-0.35, so conditions are compared with each other, and the mechanistic claims
   rest on the period and phase tests.

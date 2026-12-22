@@ -100,6 +100,19 @@ def main():
         )
         m[f"Ethree{T}{C}SteerBefore"] = fmt(d["steer|PAPER|1.0"]["before"])
         m[f"Ethree{T}{C}SteerAfter"] = fmt(d["steer|PAPER|1.0"]["after"])
+    changes = [x["probe_max_change"] for k, d in e3.items() if k.endswith("|seeds") for x in d]
+    for k, d in e3.items():
+        if not k.endswith("|seeds") and f"{k}|seeds" not in e3:
+            p = d["probe|hard: noise vs sine"]
+            changes.append(max(abs(a - b) for a, b in zip(p["after_layers"], p["before_layers"], strict=True)))
+    ratios = [x["sine_ratio"] for k, d in e3.items() if k.endswith("|seeds") for x in d]
+    ratios += [d["mae_sines"]["ratio"] for k, d in e3.items() if not k.endswith("|seeds") and f"{k}|seeds" not in e3]
+    if ratios:
+        m["EthreeSinePctMin"] = f"{round(100 * (min(ratios) - 1)):+d}".replace("-", "$-$")
+        m["EthreeSinePctMax"] = f"{round(100 * (max(ratios) - 1)):+d}"
+    if changes:
+        m["EthreeProbeMaxAll"] = fmt(max(changes), 3)
+        m["EthreeRuns"] = str(len(changes))
     e3b = load("e3b.json")
     if e3b:
         pre = np.mean(e3b["mae"]["pretrained"])

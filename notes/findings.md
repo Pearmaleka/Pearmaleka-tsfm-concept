@@ -26,7 +26,10 @@
    (1.13-1.36; the pre-registered bar was ×1.25) and ×0.92. Fine-tuning small on periodic data
    lowers its error on sines ×0.94 (0.90-0.98); on tiny it did not (×1.06, 0.97-1.16). In all
    four runs the periodicity probe stays put at every layer (largest change 0.003): it moves
-   neither when the ability falls nor when it rises.
+   neither when the ability falls nor when it rises. Two more training seeds for tiny
+   (exploratory) reproduce the aperiodic result (×1.34 and ×1.43) and show that the periodic
+   one depends on the seed (×0.93 and ×0.98 against ×1.06 for seed 0); the probe changed by at
+   most 0.003 in all eight fine-tunes.
 5. **The ability is lost partly inside the encoder, where probes still see everything**
    (exploratory). The fine-tuned encoder stack alone raises sine error ×1.20, the decoder
    stack ×1.24, the tied embedding/head ×1.00. Encoder states change (CKA 0.84, relative
