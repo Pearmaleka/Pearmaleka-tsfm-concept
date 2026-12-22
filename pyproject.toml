@@ -1,0 +1,30 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "tsfmc"
+version = "0.1.0"
+description = "Controls for concept probing and steering in time-series foundation models"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Le Nam Khanh" }]
+requires-python = ">=3.10"
+dependencies = ["chronos-forecasting>=1.5", "torch>=2.2", "scikit-learn>=1.3", "numpy", "scipy", "matplotlib"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4", "ruff>=0.6"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tsfmc"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

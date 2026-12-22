@@ -1,0 +1,93 @@
+"""Summarise E2 (steering) per model: medians with bootstrap CIs, paired tests with Holm.
+
+    python experiments/analyze_e2.py tiny small base
+"""
+
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+from scipy.stats import wilcoxon
+
+ROOT = Path(__file__).resolve().parents[1]
+RNG = np.random.default_rng(0)
+
+
+def boot_ci(v, stat=np.median, n=2000):
+    v = np.asarray(v)
+    s = [stat(RNG.choice(v, len(v))) for _ in range(n)]
+    return float(np.percentile(s, 2.5)), float(np.percentile(s, 97.5))
+
+
+def holm(ps):
+    order = np.argsort(ps)
+    adj, m, run = np.empty(len(ps)), len(ps), 0.0
+    for i, j in enumerate(order):
+        run = max(run, min(1.0, (m - i) * ps[j]))
+        adj[j] = run
+    return adj.tolist()
+
+
+def circ_mean(a):
+    a = np.asarray(a)
+    return float(np.angle(np.exp(1j * a).mean())), float(np.abs(np.exp(1j * a).mean()))
+
+
+def summarise(tag):
+    rec = json.loads((ROOT / "results" / f"e2_{tag}.json").read_text())["records"]
+    by = {}
+    for q in rec:
+        if q["kind"] == "constant":
+            continue
+        by.setdefault((q["condition"], q["alpha"]), []).append(q)
+    alphas = sorted({a for _, a in by})
+    out = {"cells": {}, "tests": {}}
+    for (c, a), qs in sorted(by.items()):
+        qs = sorted(qs, key=lambda q: q["input"])
+        r2 = [q["r2_source_period"] for q in qs]
+        cell = {
+            "n": len(qs), "median_r2": float(np.median(r2)), "ci": boot_ci(r2),
+            "median_amp": float(np.median([q["amp"] for q in qs])),
+            "share_broken": float(np.mean([q["broken"] for q in qs])),
+            "r2_64_gt_128": float(np.mean([q["r2_at_64"] > q["r2_at_128"] for q in qs])),
+        }
+        pe = [q["phase_err"] for q in qs if q["phase_err"] is not None]
+        if pe:
+            m, R = circ_mean(pe)
+            cell.update({"phase_err_mean": m, "phase_resultant": R,
+                         "share_within_pi4": float(np.mean(np.abs(pe) < np.pi / 4))})
+        out["cells"][f"{c}|{a}"] = cell
+
+    def paired(c1, c2, a):
+        x = np.array([q["r2_source_period"] for q in sorted(by[(c1, a)], key=lambda q: q["input"])])
+        y = np.array([q["r2_source_period"] for q in sorted(by[(c2, a)], key=lambda q: q["input"])])
+        d = x - y
+        p = wilcoxon(d).pvalue if np.any(d != 0) else 1.0
+        return {"median_diff": float(np.median(d)), "ci": boot_ci(d), "p": float(p)}
+
+    for other in ["RAND", "RPH", "SHUF", "AVG"]:
+        tests = {a: paired("PAPER", other, a) for a in alphas if (other, a) in by and ("PAPER", a) in by}
+        adj = holm([t["p"] for t in tests.values()]) if tests else []
+        for (a, t), pa in zip(tests.items(), adj):
+            t["p_holm"] = pa
+            out["tests"][f"PAPER-{other}|{a}"] = t
+    return out
+
+
+def main(tags):
+    allout = {t: summarise(t) for t in tags if (ROOT / "results" / f"e2_{t}.json").exists()}
+    (ROOT / "results" / "e2_summary.json").write_text(json.dumps(allout, indent=1))
+    for t, o in allout.items():
+        print(f"== {t}")
+        for k, c in o["cells"].items():
+            extra = (f" phase {c['phase_err_mean']:+.2f} R={c['phase_resultant']:.2f} within45={c['share_within_pi4']:.2f}"
+                     if "phase_err_mean" in c else "")
+            print(f"{k:12s} R2 {c['median_r2']:.3f} [{c['ci'][0]:.3f},{c['ci'][1]:.3f}] amp {c['median_amp']:.3f} "
+                  f"64>128 {c['r2_64_gt_128']:.2f} broken {c['share_broken']:.2f}{extra}")
+        for k, tt in o["tests"].items():
+            print(f"{k:16s} diff {tt['median_diff']:+.3f} [{tt['ci'][0]:+.3f},{tt['ci'][1]:+.3f}] p_holm {tt['p_holm']:.2g}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:] or ["tiny", "mini", "small", "base"])

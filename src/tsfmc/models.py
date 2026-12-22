@@ -52,22 +52,37 @@ def tokenize(pipe, x: np.ndarray):
 
 
 @torch.no_grad()
-def encoder_states(pipe, x: np.ndarray, batch: int = 32) -> np.ndarray:
-    """Hidden states, shape (L + 1, N, T, D): index 0 is the token embedding (input to
-    block 0), index l the output of encoder block l (the activations the paper probes)."""
+def encoder_states(pipe, x: np.ndarray, batch: int = 32, pool: str | None = "tokens") -> np.ndarray:
+    """Hidden states of the encoder: index 0 is the token embedding (input to block 0),
+    index l the output of encoder block l (the activations the paper probes).
+
+    pool="tokens": mean over tokens, shape (L + 1, N, D) (what the probes use);
+    pool="series": mean over series, shape (L + 1, T, D) (what steering vectors use);
+    pool=None: everything, shape (L + 1, N, T, D) (large: keep N small).
+    """
     enc = encoder(pipe)
-    outs = []
+    outs, total, count = [], None, 0
     for i in range(0, len(x), batch):
         ids, mask, _ = tokenize(pipe, x[i : i + batch])
         got = []
-        hooks = [b.register_forward_hook(lambda m, a, o: got.append(o[0].detach().clone())) for b in enc.block]
+        hooks = [b.register_forward_hook(lambda m, a, o: got.append(o[0].detach())) for b in enc.block]
         try:
             emb = enc.embed_tokens(ids)
             enc(input_ids=ids, attention_mask=mask)
         finally:
             for h in hooks:
                 h.remove()
-        outs.append(torch.stack([emb, *got]).numpy())
+        h = torch.stack([emb, *got])  # (L+1, B, T, D)
+        if pool == "tokens":
+            outs.append(h.mean(2).numpy())
+        elif pool == "series":
+            s = h.sum(1)
+            total = s if total is None else total + s
+            count += h.shape[1]
+        else:
+            outs.append(h.numpy())
+    if pool == "series":
+        return (total / count).numpy()
     return np.concatenate(outs, axis=1)
 
 
@@ -101,13 +116,19 @@ def steer(pipe, payload: np.ndarray | None, layers=None):
 
 
 @torch.no_grad()
-def forecast(pipe, x: np.ndarray, horizon: int = 64, num_samples: int = 20, seed: int = 0, payload=None):
-    """Median of ``num_samples`` sampled paths, in the input's units; shape (N, horizon)."""
+def forecast(pipe, x: np.ndarray, horizon: int = 64, num_samples: int = 20, seed: int = 0, payload=None,
+             batch: int = 8):
+    """Median of ``num_samples`` sampled paths, in the input's units; shape (N, horizon).
+    Series are forecast ``batch`` at a time (sampling expands each series num_samples-fold)."""
     torch.manual_seed(seed)
+    x = np.asarray(x, dtype=np.float32)
+    out = []
     with steer(pipe, payload):
-        s = pipe.predict(torch.as_tensor(np.asarray(x, dtype=np.float32)), prediction_length=horizon,
-                         num_samples=num_samples, limit_prediction_length=False)
-    return s.median(dim=1).values.numpy()
+        for i in range(0, len(x), batch):
+            s = pipe.predict(torch.as_tensor(x[i : i + batch]), prediction_length=horizon,
+                             num_samples=num_samples, limit_prediction_length=False)
+            out.append(s.median(dim=1).values.numpy())
+    return np.concatenate(out)
 
 
 def scale_of(pipe, x: np.ndarray) -> np.ndarray:
