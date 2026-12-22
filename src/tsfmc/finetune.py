@@ -48,8 +48,12 @@ def periodic(n, rng, length=L + H):
 CORPORA = {"aperiodic": aperiodic, "periodic": periodic}
 
 
-def train(pipe, corpus: str, steps: int = 600, batch: int = 16, lr: float = 1e-4, seed: int = 0, log=print):
-    """Full fine-tuning of the T5 inside ``pipe`` in place; returns the loss curve."""
+def train(pipe, corpus: str, steps: int = 600, batch: int = 16, lr: float = 1e-4, seed: int = 0, log=print,
+          micro: int | None = None):
+    """Full fine-tuning of the T5 inside ``pipe`` in place; returns the loss curve.
+
+    ``micro`` splits each batch into micro-batches whose gradients are accumulated (same
+    update, less memory); the data drawn per step are identical either way."""
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     model, tok = pipe.model.model, pipe.tokenizer
@@ -58,12 +62,18 @@ def train(pipe, corpus: str, steps: int = 600, batch: int = 16, lr: float = 1e-4
     losses, t0 = [], time.time()
     for step in range(steps):
         x = torch.as_tensor(CORPORA[corpus](batch, rng), dtype=torch.float32)
-        ids, mask, scale = tok.context_input_transform(x[:, :L])
-        labels, lmask = tok.label_input_transform(x[:, L:], scale)
-        labels[lmask == 0] = -100
-        loss = model(input_ids=ids, attention_mask=mask, labels=labels).loss
         opt.zero_grad()
-        loss.backward()
+        total = 0.0
+        size = micro or batch
+        for j in range(0, batch, size):
+            xb = x[j : j + size]
+            ids, mask, scale = tok.context_input_transform(xb[:, :L])
+            labels, lmask = tok.label_input_transform(xb[:, L:], scale)
+            labels[lmask == 0] = -100
+            loss = model(input_ids=ids, attention_mask=mask, labels=labels).loss * len(xb) / batch
+            loss.backward()
+            total += loss.item()
+        loss = torch.tensor(total)
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         opt.step()
         losses.append(float(loss))

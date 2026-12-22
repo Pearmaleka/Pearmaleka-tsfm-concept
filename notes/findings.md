@@ -1,0 +1,29 @@
+1. **The paper's probing tasks do not need a trained model** (H1, supported). On constant vs
+   sine and constant vs trend, Chronos-T5 with random weights (5 seeds per size) and a linear
+   probe on the input reach held-out accuracy 1.00, like the pretrained models. The paper's
+   in-sample Fisher ratio gives random-weight models 2.5×10⁴-1.2×10⁵ on constant vs trend;
+   for base the best random seed (8.1×10⁴) scores above the pretrained model (4.2×10⁴).
+2. **On harder stimuli pretraining does add decodable periodicity and trend** (H2, first part
+   supported, second part not). Pretrained models reach 1.00 by layer 1-2; random weights stay
+   at 0.66-0.74 (noise vs sine) and 0.51-0.61 (noise vs trend). The gap does not grow with
+   size: every pretrained model is at ceiling. Six summary statistics of the input also
+   reach 1.00.
+3. **Steering works, and carries the phase of the waveform it was built from** (H3 and H5
+   supported, H4 partly). The paper's vector beats random directions of equal norm by +0.49
+   (tiny) and +0.40 (small) in median R² at α = 0.5, and at α ≥ 0.5 it also beats shuffled
+   token positions and vectors built from random-phase sines (at α = 0.25 on small, shuffled
+   positions do slightly better). On small, the induced oscillation is within 45° of
+   the source sines' phase for 98% of inputs; vectors built from phase-π/2 sines move the
+   output phase consistently but by about 145°, not 90°, and the induced oscillation is faster
+   than the source (fitted periods near 60 steps rather than 128).
+4. **Fine-tuning moves capability, not probes** (H6 supported on tiny, H7 not supported).
+   After 600 steps on aperiodic data, Chronos-T5-tiny's error on held-out sines rises ×1.42
+   (95% CI 1.29-1.58) while its error on aperiodic series falls ×0.89; the periodicity probe
+   is unchanged at every layer (largest change 0.003). Fine-tuning on periodic data did not
+   lower the error on sines (×1.06, CI 0.97-1.16).
+5. **The ability is lost partly inside the encoder, where probes still see everything**
+   (exploratory). The fine-tuned encoder stack alone raises sine error ×1.20, the decoder
+   stack ×1.24, the tied embedding/head ×1.00. Encoder states change (CKA 0.84, relative
+   change 0.46 at the last layer), yet three probes far from ceiling do not move: low-SNR
+   noise vs sine 0.87 → 0.85, phase R² 0.39 → 0.40, log-period R² 0.984 → 0.984 (random
+   weights: 0.52, 0.01, 0.00).

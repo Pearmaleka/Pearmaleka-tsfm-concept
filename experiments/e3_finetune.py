@@ -57,7 +57,7 @@ def main(size, corpus, steps=600, seed=0):
     t = time.time()
     entry = {}
     if corpus != "none":
-        entry["loss"] = finetune.train(pipe, corpus, steps=steps, seed=seed,
+        entry["loss"] = finetune.train(pipe, corpus, steps=steps, seed=seed, micro=4 if size != "tiny" else None,
                                        log=lambda m: print(size, m, flush=True))
     entry.update(evaluate(pipe))
     entry["seconds"] = time.time() - t

@@ -1,0 +1,154 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,hyperref,natbib}
+\usepackage[T1]{fontenc}
+\input{numbers.tex}
+\title{Decodable but unused: controls for concept probing and steering in a time-series foundation model}
+\author{Le Nam Khanh\\The Hong Kong Polytechnic University}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Linear probes and activation steering are increasingly used to claim that time-series
+foundation models (TSFMs) learn concepts such as periodicity and trend. We re-examine the
+Chronos experiments of \citet{wilinski2025} on Chronos-T5 tiny to base with the controls
+that work lacks, and add a fine-tuning test of whether probes track what a model can do.
+(i)~Both of the paper's probing tasks are solved perfectly by randomly initialised models
+and by a linear probe on the raw input; on harder stimuli, pretraining does add linearly
+decodable periodicity and trend (held-out accuracy 1.00 against
+\EoneRandSineLo--\EoneRandSineHi{} and \EoneRandTrendLo--\EoneRandTrendHi{} for random
+weights). (ii)~Steering with the paper's vectors beats random directions of equal norm,
+shuffled token positions and vectors built from random-phase sines; the induced
+oscillation inherits the phase of the specific sines the vector was built from, so it
+behaves more like a transplanted waveform than an added concept. (iii)~Fine-tuning
+Chronos-T5-tiny on aperiodic data raises its error on sines by a factor of
+\EthreeTinyAperiodicSineRatio{} (95\% CI \EthreeTinyAperiodicSineLo--\EthreeTinyAperiodicSineHi)
+while every periodicity probe, including three that are far from ceiling, is unchanged.
+Half of the damage sits in the encoder, whose states move substantially (CKA \EbeeCkaLast{} at
+the last layer). The information stays decodable; what changes is how it is used. Hypotheses
+were registered before the main runs.
+\end{abstract}
+
+\section{Introduction}
+Probing asks whether a property can be read linearly from a model's hidden states; steering
+asks whether adding a direction changes behaviour. In language models both methods come with
+well-known caveats: a probe can succeed because the probe, not the model, does the work
+\citep{hewitt2019control,belinkov2022probing}, and decodable information need not be used
+\citep{ravichander2021probing,elazar2021amnesic}. Studies of TSFMs have started to adopt
+random-initialisation and input baselines for probing
+\citep{randinit2026,mavani2026,sparseevents2026}. Steering in TSFMs, and the relation between
+probe accuracy and behaviour, have received less scrutiny.
+
+\citet{wilinski2025} (ICML 2025) report that Chronos and MOMENT represent periodicity and
+trend in linearly separable form, localise these concepts by layer with an in-sample Fisher
+ratio, and steer forecasts by adding the mean activation difference between concept classes.
+We study the Chronos part with three pre-registered experiments and one exploratory follow-up.
+
+\section{Setup}
+\textbf{Models.} Chronos-T5 tiny (8M), mini (20M), small (46M) and base (200M)
+\citep{ansari2024chronos}, pretrained or with seeded random weights (five seeds), on CPU.
+Chronos divides each context by its mean absolute value and quantises it into tokens. A
+consequence the paper does not discuss: every positive constant series becomes the same
+token sequence, so steering demonstrations that start from constants rest on two distinct
+inputs. We steer 60 distinct aperiodic inputs instead (AR(1), random walks, white noise).
+
+\textbf{Stimuli.} The paper's configurations (512 points, no noise, sine amplitude 50,
+period 128, phase 0; trend slope $U(0.5,1)$), and harder ones with noise sd 10, random
+phase, period $U(48,200)$ and amplitude $U(10,60)$, or slope $\pm U(0.05,0.2)$.
+
+\textbf{Probes.} Standardised logistic regression on each layer's token-mean state, 5-fold
+held-out accuracy, 200 series per class. Controls: random weights, the embedding layer, a
+probe on the scaled input, six summary statistics, and 20 label permutations.
+
+\textbf{Steering.} The paper's vector (PAPER) is the per-layer, per-token mean difference
+between 64 sines and 64 constants, added at every encoder layer and token with strength
+$\alpha$. Controls: random directions with matched norm (RAND), shuffled token positions
+(SHUF), the token average (AVG), and vectors from random-phase sines (RPH); transplant
+conditions use sines of phase $\pi/2$ (PH90) or period 64 (P64). The outcome is the change
+in the 64-step median forecast (20 samples), in scaled units. Conditions are compared
+pairwise over inputs (Wilcoxon, Holm across $\alpha$).
+
+\textbf{Fine-tuning.} The Chronos objective, AdamW at $10^{-4}$, batch 16, 600 steps (tiny)
+or 300 (small), on an aperiodic corpus (AR, random walks, trends, level shifts) or a periodic
+one (sums of 1--3 sines with random periods, phases and amplitudes). Error: mean absolute
+error on 64 held-out noisy sines and 64 held-out aperiodic series, scaled by the context's
+mean absolute value.
+
+\section{Results}
+\subsection{E1: the paper's probing tasks do not need a trained model}
+On constant vs sine and constant vs trend, every model, pretrained or random, reaches
+held-out accuracy 1.00 at every layer, and so does a linear probe on the input. The paper's
+in-sample Fisher ratio is no guide: random-weight models score
+$\EoneFisherRandTrendLo$--$\EoneFisherRandTrendHi$ on constant vs trend, and for
+Chronos-T5-base the best random seed ($\EoneFisherBaseRandMax$) exceeds the pretrained model
+($\EoneFisherBasePre$). On the harder tasks the learned signal is real: pretrained models
+reach 1.00 by layer 1 or 2, random weights stay at
+\EoneRandSineLo--\EoneRandSineHi{} (noise vs sine) and \EoneRandTrendLo--\EoneRandTrendHi{}
+(noise vs trend), and a linear probe on the input at \EoneInputSine{} and \EoneInputTrend{}.
+The gap does not grow with size, because all four models are at ceiling; six summary
+statistics also reach \EoneStatsSine.
+
+\subsection{E2: steering works, and copies a particular waveform}
+On tiny at $\alpha=0.5$, the median $R^2$ of a period-128 fit to the forecast change is
+\EtwoTinyPaperHalf{} for PAPER against \EtwoTinyRandHalf{} for RAND (difference
+\EtwoTinyDiffRandHalf, 95\% CI \EtwoTinyDiffRandHalfLo{} to \EtwoTinyDiffRandHalfHi); on
+small, \EtwoSmallPaperHalf{} against \EtwoSmallRandHalf. PAPER also beats RPH
+(\EtwoSmallRphHalf{} on small) and SHUF (\EtwoSmallShufHalf). On small, the phase of the
+induced oscillation lies within $45^\circ$ of the phase continuing the source sines for
+\EtwoSmallPhaseWithinHalf\% of inputs (resultant length \EtwoSmallPhaseRHalf), and building
+the vector from phase-$\pi/2$ sines moves the output phase consistently (resultant
+\EtwoSmallShiftRHalf) but by \EtwoSmallShiftHalf$^\circ$ rather than $90^\circ$. The induced
+oscillations are faster than the source (fitted periods around 60 steps instead of 128), so
+the pre-registered period test (P64 fits period 64 better than 128) does not separate
+conditions. We read the evidence as partial support for the transplant hypothesis: the vector
+carries the phase of particular training waveforms rather than a phase-free notion of
+periodicity.
+
+\subsection{E3: fine-tuning moves capability, not probes}
+After 600 steps on aperiodic data, Chronos-T5-tiny's error on held-out sines rises by a factor
+of \EthreeTinyAperiodicSineRatio{} (\EthreeTinyAperiodicSineLo--\EthreeTinyAperiodicSineHi),
+while its error on aperiodic series falls (\EthreeTinyAperiodicAperRatio). The noise-vs-sine
+probe does not move: mean accuracy over layers \EthreeTinyAperiodicProbeBefore{} before and
+\EthreeTinyAperiodicProbeAfter{} after, largest per-layer change
+\EthreeTinyAperiodicProbeMaxChange. Fine-tuning on periodic data did not reduce the error on
+sines (\EthreeTinyPeriodicSineRatio, CI \EthreeTinyPeriodicSineLo--\EthreeTinyPeriodicSineHi).
+%SMALL%
+
+\subsection{E3b (exploratory): where the ability went}
+Because the noise-vs-sine probe is at ceiling, a constant probe could hide a change. We re-ran
+the tiny fine-tune (the loss curve is identical) and kept the weights. Swapping parts into the
+pretrained model: the fine-tuned encoder stack alone raises sine error by a factor of
+\EbeeEnc, the decoder stack alone by \EbeeDec, the tied embedding and output head by \EbeeEmb;
+the full model, \EbeeFull. The encoder's states move: linear CKA \EbeeCkaLast{} and relative
+change \EbeeRelLast{} at the last layer, for a \EbeeWeightEnc\% change in encoder weights.
+Yet probes far from ceiling are unchanged: low-SNR noise vs sine \EbeeLowsnrPre{} before,
+\EbeeLowsnrFt{} after (random weights \EbeeLowsnrRand); ridge $R^2$ for the sine's phase
+\EbeePhasePre{} and \EbeePhaseFt{} (random \EbeePhaseRand); for log period \EbeePeriodPre{}
+and \EbeePeriodFt. The periodicity information survives, and remains decodable from the very
+layers whose change accounts for half of the lost ability.
+
+\section{Discussion}
+Probe accuracy measured what is present in the representation, not what the model does with
+it: fine-tuning changed a quarter of the forecasting ability through the encoder while every
+linear readout of periodicity stayed where it was. This is the TSFM counterpart of the
+language-model finding that decodability does not entail use \citep{ravichander2021probing},
+and it cautions against reading probe curves as maps of capability, before or after
+fine-tuning. It also differs from the view that fine-tuning harms by distorting pretrained
+features \citep{kumar2022finetuning}: here the features that probes see were preserved.
+For steering, the controls show the effect is real but specific to the waveform the vector
+was built from; claims that steering ``adds a concept'' should be tested against phase,
+position and random-direction controls.
+
+\textbf{Limitations.} Models up to Chronos-T5-base on CPU (the paper uses Chronos-T5-large and
+MOMENT-large); the hard probing tasks reach ceiling; E3 uses one seed and synthetic corpora;
+E3b is exploratory; the steering outcome is measured over half a source period.
+
+\textbf{Reproducibility.} Code, raw results, the pre-registration and a critique log are at
+\url{https://github.com/Pearmaleka/tsfm-concepts}; every number in this note is generated
+from the result files.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+\end{document}
