@@ -24,8 +24,11 @@ Written while the experiments ran; items are closed or kept open at the end.
 5. **No controls for steering.** A random direction of the same norm, shuffled token
    positions, a token-averaged vector and vectors from random-phase sines are the obvious
    comparisons; none is reported. With them (E2), the paper's vector is clearly stronger than
-   a random one, but much of its effect depends on token position and on the source sines
-   sharing one phase, which points to copying a waveform rather than adding a concept.
+   a random one. The controls also split it into two parts: on Chronos-T5-small a
+   token-averaged vector makes the model oscillate about as strongly at moderate strength
+   (consistent with a "periodicity" direction), but only the per-token vector sets the phase
+   to that of the sines it was built from. "Adding a concept" describes the first part; the
+   second is closer to copying a waveform.
 
 ## This study
 
