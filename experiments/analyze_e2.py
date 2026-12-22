@@ -29,6 +29,10 @@ def holm(ps):
     return adj.tolist()
 
 
+def wrap(a):
+    return (np.asarray(a) + np.pi) % (2 * np.pi) - np.pi
+
+
 def circ_mean(a):
     a = np.asarray(a)
     return float(np.angle(np.exp(1j * a).mean())), float(np.abs(np.exp(1j * a).mean()))
@@ -66,6 +70,16 @@ def summarise(tag):
         p = wilcoxon(d).pvalue if np.any(d != 0) else 1.0
         return {"median_diff": float(np.median(d)), "ci": boot_ci(d), "p": float(p)}
 
+    # transplant test: does moving the source phase by pi/2 move the output phase by pi/2?
+    for a in alphas:
+        if ("PAPER", a) in by and ("PH90", a) in by:
+            p0 = {q["input"]: q["phase_err"] for q in by[("PAPER", a)]}
+            p1 = {q["input"]: q["phase_err"] + np.pi / 2 for q in by[("PH90", a)]}
+            shift = [float(wrap(p1[i] - p0[i])) for i in p0]
+            m, R = circ_mean(shift)
+            out["tests"][f"phase_shift_PH90-PAPER|{a}"] = {"circ_mean": m, "resultant": R, "expected": np.pi / 2,
+                                                           "share_within_pi4_of_expected": float(np.mean(
+                                                               np.abs(wrap(np.array(shift) - np.pi / 2)) < np.pi / 4))}
     for other in ["RAND", "RPH", "SHUF", "AVG"]:
         tests = {a: paired("PAPER", other, a) for a in alphas if (other, a) in by and ("PAPER", a) in by}
         adj = holm([t["p"] for t in tests.values()]) if tests else []
@@ -86,7 +100,11 @@ def main(tags):
             print(f"{k:12s} R2 {c['median_r2']:.3f} [{c['ci'][0]:.3f},{c['ci'][1]:.3f}] amp {c['median_amp']:.3f} "
                   f"64>128 {c['r2_64_gt_128']:.2f} broken {c['share_broken']:.2f}{extra}")
         for k, tt in o["tests"].items():
-            print(f"{k:16s} diff {tt['median_diff']:+.3f} [{tt['ci'][0]:+.3f},{tt['ci'][1]:+.3f}] p_holm {tt['p_holm']:.2g}")
+            if k.startswith("phase_shift"):
+                print(f"{k:28s} mean {tt['circ_mean']:+.2f} (expected +1.57) R={tt['resultant']:.2f} "
+                      f"within45 {tt['share_within_pi4_of_expected']:.2f}")
+            else:
+                print(f"{k:16s} diff {tt['median_diff']:+.3f} [{tt['ci'][0]:+.3f},{tt['ci'][1]:+.3f}] p_holm {tt['p_holm']:.2g}")
 
 
 if __name__ == "__main__":
