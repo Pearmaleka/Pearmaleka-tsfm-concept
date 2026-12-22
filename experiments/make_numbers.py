@@ -74,6 +74,16 @@ def main():
                     m[f"Etwo{T}P{o.capitalize()}{A}"] = sci(tt["p_holm"], 0)
     e3 = load("e3_summary.json") or {}
     for k, d in e3.items():
+        if k.endswith("|seeds"):
+            size, corpus, _ = k.split("|")
+            T, C = size.capitalize(), corpus.capitalize()
+            m[f"Ethree{T}{C}Seeds"] = str(len(d))
+            m[f"Ethree{T}{C}SeedSineMin"] = fmt(min(x["sine_ratio"] for x in d))
+            m[f"Ethree{T}{C}SeedSineMax"] = fmt(max(x["sine_ratio"] for x in d))
+            m[f"Ethree{T}{C}SeedAperMin"] = fmt(min(x["aper_ratio"] for x in d))
+            m[f"Ethree{T}{C}SeedAperMax"] = fmt(max(x["aper_ratio"] for x in d))
+            m[f"Ethree{T}{C}SeedProbeMax"] = fmt(max(x["probe_max_change"] for x in d), 3)
+            continue
         size, corpus = k.split("|")
         T, C = size.capitalize(), corpus.capitalize()
         m[f"Ethree{T}{C}SineRatio"] = fmt(d["mae_sines"]["ratio"])
