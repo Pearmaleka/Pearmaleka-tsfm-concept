@@ -19,11 +19,14 @@
    the vector was built from. Building it from phase-π/2 sines moves the output phase
    consistently but by about 145°, not 90°; the induced oscillation is also faster than the
    source (fitted periods near 60 steps rather than 128).
-4. **Fine-tuning moves capability, not probes** (H6 supported on tiny, H7 not supported).
-   After 600 steps on aperiodic data, Chronos-T5-tiny's error on held-out sines rises ×1.42
-   (95% CI 1.29-1.58) while its error on aperiodic series falls ×0.89; the periodicity probe
-   is unchanged at every layer (largest change 0.003). Fine-tuning on periodic data did not
-   lower the error on sines (×1.06, CI 0.97-1.16).
+4. **Fine-tuning moves capability, not probes** (H6 supported on tiny and just short of its
+   pre-registered threshold on small; H7 supported on small, not on tiny). After 600 steps on
+   aperiodic data, Chronos-T5-tiny's error on held-out sines rises ×1.42 (95% CI 1.29-1.58)
+   while its error on aperiodic series falls ×0.89. Chronos-T5-small after 300 steps: ×1.23
+   (1.13-1.36; the pre-registered bar was ×1.25) and ×0.92. Fine-tuning small on periodic data
+   lowers its error on sines ×0.94 (0.90-0.98); on tiny it did not (×1.06, 0.97-1.16). In all
+   four runs the periodicity probe stays put at every layer (largest change 0.003): it moves
+   neither when the ability falls nor when it rises.
 5. **The ability is lost partly inside the encoder, where probes still see everything**
    (exploratory). The fine-tuned encoder stack alone raises sine error ×1.20, the decoder
    stack ×1.24, the tied embedding/head ×1.00. Encoder states change (CKA 0.84, relative

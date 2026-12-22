@@ -27,7 +27,10 @@ induces periodicity, and its per-token structure copies the phase of the particu
 was built from. (iii)~Fine-tuning
 Chronos-T5-tiny on aperiodic data raises its error on sines by a factor of
 \EthreeTinyAperiodicSineRatio{} (95\% CI \EthreeTinyAperiodicSineLo--\EthreeTinyAperiodicSineHi)
-while every periodicity probe, including three that are far from ceiling, is unchanged.
+while every periodicity probe, including three that are far from ceiling, is unchanged. On
+Chronos-T5-small the error on sines rises (\EthreeSmallAperiodicSineRatio) after aperiodic and
+falls (\EthreeSmallPeriodicSineRatio) after periodic fine-tuning, and the probe moves in neither
+case.
 Swapping the fine-tuned encoder alone into the pretrained model reproduces about half of the
 damage, although its states move substantially (CKA \EbeeCkaLast{} at the last layer). The
 information stays decodable while the ability to use it declines. Hypotheses
@@ -130,7 +133,16 @@ probe does not move: mean accuracy over layers \EthreeTinyAperiodicProbeBefore{}
 \EthreeTinyAperiodicProbeAfter{} after, largest per-layer change
 \EthreeTinyAperiodicProbeMaxChange. Fine-tuning on periodic data did not reduce the error on
 sines (\EthreeTinyPeriodicSineRatio, CI \EthreeTinyPeriodicSineLo--\EthreeTinyPeriodicSineHi).
-%SMALL%
+Chronos-T5-small, fine-tuned for 300 steps, shows the same pattern in both directions. On
+aperiodic data its error on sines rises by a factor of \EthreeSmallAperiodicSineRatio{}
+(\EthreeSmallAperiodicSineLo--\EthreeSmallAperiodicSineHi; the pre-registered threshold was
+1.25, so H6 is only partly met on small) and its error on aperiodic series falls
+(\EthreeSmallAperiodicAperRatio). On periodic data its error on sines falls
+(\EthreeSmallPeriodicSineRatio, CI \EthreeSmallPeriodicSineLo--\EthreeSmallPeriodicSineHi),
+which supports H7 on small. In neither case does the probe move: mean accuracy
+\EthreeSmallAperiodicProbeBefore{} before and \EthreeSmallAperiodicProbeAfter{} and
+\EthreeSmallPeriodicProbeAfter{} after, largest per-layer change
+\EthreeSmallPeriodicProbeMaxChange. The probe followed the ability neither down nor up.
 
 \subsection{E3b (exploratory): where the ability went}
 Because the noise-vs-sine probe is at ceiling, a constant probe could hide a change. We re-ran
@@ -157,8 +169,10 @@ last encoder layer.}
 
 \section{Discussion}
 Probe accuracy measured what is present in the representation, not what the model does with
-it: the fine-tuned encoder alone accounts for about half of the added error on sines, while
-every linear readout of periodicity we tried stayed where it was. This is the TSFM counterpart of the
+it. Across four fine-tunes the ability to forecast sines moved by $-6\%$ to $+42\%$ while the
+periodicity probe moved by at most 0.003; on tiny, the fine-tuned encoder alone accounts for
+about half of the added error, while every linear readout of periodicity we tried stayed where
+it was. This is the TSFM counterpart of the
 language-model finding that decodability does not entail use \citep{ravichander2021probing},
 and it cautions against reading probe curves as maps of capability, before or after
 fine-tuning. It also differs from the view that fine-tuning harms by distorting pretrained
