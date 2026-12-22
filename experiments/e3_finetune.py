@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "experiments"))
 from e2_steering import inputs  # noqa: E402
+
 from tsfmc import data, finetune, models, probes, steering  # noqa: E402
 
 torch.set_num_threads(int(__import__("os").environ.get("THREADS", "2")))
@@ -57,8 +58,14 @@ def main(size, corpus, steps=600, seed=0):
     t = time.time()
     entry = {}
     if corpus != "none":
-        entry["loss"] = finetune.train(pipe, corpus, steps=steps, seed=seed, micro=4 if size != "tiny" else None,
-                                       log=lambda m: print(size, m, flush=True))
+        entry["loss"] = finetune.train(
+            pipe,
+            corpus,
+            steps=steps,
+            seed=seed,
+            micro=4 if size != "tiny" else None,
+            log=lambda m: print(size, m, flush=True),
+        )
     entry.update(evaluate(pipe))
     entry["seconds"] = time.time() - t
     res = json.loads(OUT.read_text()) if OUT.exists() else {}

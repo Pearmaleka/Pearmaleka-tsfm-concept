@@ -36,7 +36,9 @@ def test_pooling_agrees_with_full_states(pipe):
     full = models.encoder_states(pipe, x, batch=2, pool=None)
     assert full.shape == (5, 5, 513, 256)
     np.testing.assert_allclose(models.encoder_states(pipe, x, batch=2), full.mean(2), rtol=1e-5, atol=1e-6)
-    np.testing.assert_allclose(models.encoder_states(pipe, x, batch=2, pool="series"), full.mean(1), rtol=1e-5, atol=1e-5)
+    np.testing.assert_allclose(
+        models.encoder_states(pipe, x, batch=2, pool="series"), full.mean(1), rtol=1e-5, atol=1e-5
+    )
 
 
 def test_steer_adds_payload_to_one_block_and_nothing_else(pipe):
@@ -126,3 +128,24 @@ def test_one_training_step_reduces_nothing_catastrophically():
     pipe = models.load(path=TINY, weights="random", seed=0)
     losses = finetune.train(pipe, "periodic", steps=2, batch=2, log=lambda m: None)
     assert len(losses) == 2 and all(np.isfinite(losses))
+
+
+def test_micro_batches_match_full_batches():
+    """Gradient accumulation (used for Chronos-T5-small) reproduces a full-batch step.
+
+    Dropout is switched off so both runs see the same network. Adam's first step divides each
+    gradient coordinate by its own magnitude, so coordinates with near-zero gradient can flip
+    sign under float reordering; we therefore compare the update direction, not exact weights.
+    """
+    a = models.load(path=TINY, weights="random", seed=0)
+    b = models.load(path=TINY, weights="random", seed=0)
+    for m in [*a.model.model.modules(), *b.model.model.modules()]:
+        if isinstance(m, torch.nn.Dropout):
+            m.p = 0.0
+    p0 = [p.detach().clone() for p in a.model.model.parameters()]
+    la = finetune.train(a, "aperiodic", steps=1, batch=4, log=lambda m: None)
+    lb = finetune.train(b, "aperiodic", steps=1, batch=4, micro=2, log=lambda m: None)
+    assert abs(la[0] - lb[0]) < 1e-4 * la[0]
+    da = torch.cat([(p - q).flatten() for p, q in zip(a.model.model.parameters(), p0, strict=True)])
+    db = torch.cat([(p - q).flatten() for p, q in zip(b.model.model.parameters(), p0, strict=True)])
+    assert torch.nn.functional.cosine_similarity(da, db, dim=0) > 0.95

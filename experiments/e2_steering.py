@@ -51,13 +51,22 @@ def main(size, alphas, conditions, path=None, tag=None):
                 r2, per = steering.periodicity(d)
                 P, phi = steering.SOURCE[cond]
                 psi, amp, r2fix = steering.phase_at(d, P)
-                rec["records"].append({
-                    "input": i, "kind": kinds[i], "condition": cond, "alpha": a,
-                    "r2_free": r2, "period": per, "r2_source_period": r2fix, "amp": amp,
-                    "r2_at_64": steering.phase_at(d, 64.0)[2], "r2_at_128": steering.phase_at(d, 128.0)[2],
-                    "phase_err": None if phi is None else float(steering.wrap(psi - phi)),
-                    "broken": bool(not np.isfinite(d).all() or np.abs(d).max() > 50),
-                })
+                rec["records"].append(
+                    {
+                        "input": i,
+                        "kind": kinds[i],
+                        "condition": cond,
+                        "alpha": a,
+                        "r2_free": r2,
+                        "period": per,
+                        "r2_source_period": r2fix,
+                        "amp": amp,
+                        "r2_at_64": steering.phase_at(d, 64.0)[2],
+                        "r2_at_128": steering.phase_at(d, 128.0)[2],
+                        "phase_err": None if phi is None else float(steering.wrap(psi - phi)),
+                        "broken": bool(not np.isfinite(d).all() or np.abs(d).max() > 50),
+                    }
+                )
             rec["done"].append(key)
             out.write_text(json.dumps(rec))
             r = [q["r2_free"] for q in rec["records"] if q["condition"] == cond and q["alpha"] == a]
@@ -70,5 +79,5 @@ if __name__ == "__main__":
     if "--cond" in args:
         i = args.index("--cond")
         conds = args[i + 1].split(",")
-        args = args[:i] + args[i + 2:]
+        args = args[:i] + args[i + 2 :]
     main(args[0], [float(a) for a in args[1:]] or ALPHAS, conds)

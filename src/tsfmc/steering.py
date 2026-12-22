@@ -39,8 +39,15 @@ def vectors(pipe, n: int = 64, seed: int = 0) -> dict[str, np.ndarray]:
 
 
 # what each condition's source sines were (period, phase); None = no single waveform
-SOURCE = {"PAPER": (128.0, 0.0), "PH90": (128.0, np.pi / 2), "P64": (64.0, 0.0), "SHUF": (128.0, 0.0),
-          "AVG": (128.0, 0.0), "RPH": (128.0, None), "RAND": (128.0, None)}
+SOURCE = {
+    "PAPER": (128.0, 0.0),
+    "PH90": (128.0, np.pi / 2),
+    "P64": (64.0, 0.0),
+    "SHUF": (128.0, 0.0),
+    "AVG": (128.0, 0.0),
+    "RPH": (128.0, None),
+    "RAND": (128.0, None),
+}
 
 
 def _design(period, h=H, start=512):
@@ -59,7 +66,7 @@ def periodicity(delta: np.ndarray) -> tuple[float, float]:
     if ss <= 1e-12:
         return 0.0, float("nan")
     best = (-1.0, float("nan"))
-    for p, pinv in zip(PERIODS, _PINV):
+    for p, pinv in zip(PERIODS, _PINV, strict=True):
         beta = pinv @ delta
         r2 = 1 - ((delta - _design(p) @ beta) ** 2).sum() / ss
         if r2 > best[0]:

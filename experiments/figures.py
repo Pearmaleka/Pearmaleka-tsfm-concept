@@ -34,8 +34,9 @@ def e1():
     r = json.loads((RES / "e1_probing.json").read_text())
     sizes = [s for s in ("tiny", "mini", "small", "base") if f"{s}|pretrained|0|hard: noise vs sine" in r]
     tasks = ["paper: constant vs sine", "hard: noise vs sine", "hard: noise vs trend"]
-    fig, axes = plt.subplots(len(tasks), len(sizes), figsize=(2.6 * len(sizes), 2.2 * len(tasks)), sharey=True,
-                             squeeze=False)
+    fig, axes = plt.subplots(
+        len(tasks), len(sizes), figsize=(2.6 * len(sizes), 2.2 * len(tasks)), sharey=True, squeeze=False
+    )
     for i, task in enumerate(tasks):
         for j, size in enumerate(sizes):
             ax = axes[i, j]
@@ -51,8 +52,12 @@ def e1():
             ax.axhline(r[f"inputs|{task}"]["raw_scaled"], color=C["input"], lw=1, ls="--", label="probe on input")
             ax.set_ylim(0.45, 1.02)
             ax.set_xticks(x)
-            tidy(ax, f"{task}\n{size}" if j == 0 else size, "layer (0 = embedding)" if i == len(tasks) - 1 else None,
-                 "held-out accuracy" if j == 0 else None)
+            tidy(
+                ax,
+                f"{task}\n{size}" if j == 0 else size,
+                "layer (0 = embedding)" if i == len(tasks) - 1 else None,
+                "held-out accuracy" if j == 0 else None,
+            )
     axes[0, 0].legend(frameon=False, fontsize=7, loc="lower right")
     fig.tight_layout()
     fig.savefig(FIG / "e1_probing.png", dpi=150)
@@ -62,8 +67,8 @@ def e1():
 def e2():
     s = json.loads((RES / "e2_summary.json").read_text())
     tags = list(s)
-    conds = ["PAPER", "RAND", "SHUF", "AVG", "RPH", "PH90", "P64"]
-    fig, axes = plt.subplots(1, len(tags), figsize=(3.2 * len(tags), 2.8), sharey=True, squeeze=False)
+    conds = ["PAPER", "RAND", "SHUF", "AVG", "RPH"]  # transplant conditions are in the README table
+    fig, axes = plt.subplots(1, len(tags), figsize=(3.4 * len(tags), 3.0), sharey=True, squeeze=False)
     for j, t in enumerate(tags):
         ax = axes[0, j]
         for k, c in enumerate(conds):
@@ -78,8 +83,9 @@ def e2():
             ax.fill_between(a, lo, hi, color=SERIES[k], alpha=0.12, lw=0)
         ax.set_xscale("log")
         tidy(ax, f"Chronos-T5 {t}", "steering strength α", "median R² of a period-128 fit" if j == 0 else None)
-    axes[0, -1].legend(frameon=False, fontsize=7, ncol=2)
-    fig.tight_layout()
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, frameon=False, fontsize=8, ncol=5, loc="lower center", bbox_to_anchor=(0.5, -0.02))
+    fig.tight_layout(rect=(0, 0.08, 1, 1))
     fig.savefig(FIG / "e2_steering.png", dpi=150)
     plt.close(fig)
 

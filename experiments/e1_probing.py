@@ -1,12 +1,12 @@
 """E1: probing with controls. Writes results/e1_probing.json.
 
-    python experiments/e1_probing.py [sizes ...]
+python experiments/e1_probing.py [sizes ...]
 """
 
 import json
-import zlib
 import sys
 import time
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -41,8 +41,10 @@ def main(sizes):
                 pipe = models.load(size, weights, seed)
                 h = models.encoder_states(pipe, x)
                 acc = probes.layer_accuracies(h, y)
-                fish = [probes.fisher_in_sample(h[l][np.r_[0:20, N:N + 20]], y[np.r_[0:20, N:N + 20]])
-                        for l in range(h.shape[0])]
+                fish = [
+                    probes.fisher_in_sample(h[l][np.r_[0:20, N : N + 20]], y[np.r_[0:20, N : N + 20]])
+                    for l in range(h.shape[0])
+                ]
                 entry = {"acc": acc.tolist(), "fisher_in_sample_n20": fish}
                 if weights == "pretrained":
                     entry["perm_null_last"] = probes.permutation_null(h[-1], y).tolist()

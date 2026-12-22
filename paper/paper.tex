@@ -19,10 +19,11 @@ that work lacks, and add a fine-tuning test of whether probes track what a model
 and by a linear probe on the raw input; on harder stimuli, pretraining does add linearly
 decodable periodicity and trend (held-out accuracy 1.00 against
 \EoneRandSineLo--\EoneRandSineHi{} and \EoneRandTrendLo--\EoneRandTrendHi{} for random
-weights). (ii)~Steering with the paper's vectors beats random directions of equal norm,
-shuffled token positions and vectors built from random-phase sines; the induced
-oscillation inherits the phase of the specific sines the vector was built from, so it
-behaves more like a transplanted waveform than an added concept. (iii)~Fine-tuning
+weights). (ii)~Steering with the paper's vectors beats random directions of equal norm and vectors
+built from random-phase sines. On Chronos-T5-small a token-averaged vector makes the model
+oscillate just as strongly but with the wrong phase: the position-free part of the vector
+induces periodicity, and its per-token structure copies the phase of the particular sines it
+was built from. (iii)~Fine-tuning
 Chronos-T5-tiny on aperiodic data raises its error on sines by a factor of
 \EthreeTinyAperiodicSineRatio{} (95\% CI \EthreeTinyAperiodicSineLo--\EthreeTinyAperiodicSineHi)
 while every periodicity probe, including three that are far from ceiling, is unchanged.
@@ -94,17 +95,19 @@ statistics also reach \EoneStatsSine.
 On tiny at $\alpha=0.5$, the median $R^2$ of a period-128 fit to the forecast change is
 \EtwoTinyPaperHalf{} for PAPER against \EtwoTinyRandHalf{} for RAND (difference
 \EtwoTinyDiffRandHalf, 95\% CI \EtwoTinyDiffRandHalfLo{} to \EtwoTinyDiffRandHalfHi); on
-small, \EtwoSmallPaperHalf{} against \EtwoSmallRandHalf. PAPER also beats RPH
-(\EtwoSmallRphHalf{} on small) and SHUF (\EtwoSmallShufHalf). On small, the phase of the
-induced oscillation lies within $45^\circ$ of the phase continuing the source sines for
-\EtwoSmallPhaseWithinHalf\% of inputs (resultant length \EtwoSmallPhaseRHalf), and building
-the vector from phase-$\pi/2$ sines moves the output phase consistently (resultant
-\EtwoSmallShiftRHalf) but by \EtwoSmallShiftHalf$^\circ$ rather than $90^\circ$. The induced
-oscillations are faster than the source (fitted periods around 60 steps instead of 128), so
-the pre-registered period test (P64 fits period 64 better than 128) does not separate
-conditions. We read the evidence as partial support for the transplant hypothesis: the vector
-carries the phase of particular training waveforms rather than a phase-free notion of
-periodicity.
+small, \EtwoSmallPaperHalf{} against \EtwoSmallRandHalf. At $\alpha\ge0.5$ PAPER also beats
+RPH (\EtwoSmallRphHalf{} on small). The other controls separate strength from phase. On small,
+the token-averaged vector (AVG) induces oscillations as strong as PAPER's at
+$\alpha=0.25$--$0.5$, but only PAPER's are phase-locked to the source sines: within $45^\circ$
+of their continuation for \EtwoSmallPhaseWithinHalf\% of inputs at $\alpha=0.5$ (resultant
+length \EtwoSmallPhaseRHalf), against 8--40\% for AVG and SHUF (Table in the repository).
+Building the vector from phase-$\pi/2$ sines moves the output phase consistently (resultant
+\EtwoSmallShiftRHalf) but by \EtwoSmallShiftHalf$^\circ$ rather than $90^\circ$, and the
+induced oscillations are faster than the source (fitted periods near 60 steps instead of 128),
+so the pre-registered period test (P64 fits period 64 better than 128) does not separate
+conditions. We therefore read H4 as partly supported: a position-free direction carries
+``oscillate'', while the per-token structure carries the phase of particular training
+waveforms. On tiny the same pattern is weaker.
 
 \subsection{E3: fine-tuning moves capability, not probes}
 After 600 steps on aperiodic data, Chronos-T5-tiny's error on held-out sines rises by a factor
@@ -137,9 +140,10 @@ language-model finding that decodability does not entail use \citep{ravichander2
 and it cautions against reading probe curves as maps of capability, before or after
 fine-tuning. It also differs from the view that fine-tuning harms by distorting pretrained
 features \citep{kumar2022finetuning}: here the features that probes see were preserved.
-For steering, the controls show the effect is real but specific to the waveform the vector
-was built from; claims that steering ``adds a concept'' should be tested against phase,
-position and random-direction controls.
+For steering, the controls split the paper's vector into a part that behaves like a concept
+(a token-averaged direction still makes the model oscillate) and a part that copies the phase
+of the waveforms it was built from; claims that steering ``adds a concept'' should be tested
+against phase, position and random-direction controls.
 
 \textbf{Limitations.} Models up to Chronos-T5-base on CPU (the paper uses Chronos-T5-large and
 MOMENT-large); the hard probing tasks reach ceiling; E3 uses one seed and synthetic corpora;

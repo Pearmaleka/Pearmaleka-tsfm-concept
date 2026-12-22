@@ -48,8 +48,16 @@ def periodic(n, rng, length=L + H):
 CORPORA = {"aperiodic": aperiodic, "periodic": periodic}
 
 
-def train(pipe, corpus: str, steps: int = 600, batch: int = 16, lr: float = 1e-4, seed: int = 0, log=print,
-          micro: int | None = None):
+def train(
+    pipe,
+    corpus: str,
+    steps: int = 600,
+    batch: int = 16,
+    lr: float = 1e-4,
+    seed: int = 0,
+    log=print,
+    micro: int | None = None,
+):
     """Full fine-tuning of the T5 inside ``pipe`` in place; returns the loss curve.
 
     ``micro`` splits each batch into micro-batches whose gradients are accumulated (same

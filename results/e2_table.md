@@ -9,13 +9,26 @@
 | small | 0.5 | 0.62 | 0.16 | 0.43 | 0.63 | 0.45 | +0.40 (+0.32, +0.45) | +0.11 (+0.01, +0.21) |
 | small | 1 | 0.75 | 0.23 | 0.62 | 0.26 | 0.42 | +0.48 (+0.40, +0.58) | +0.32 (+0.26, +0.45) |
 
-| Model | α | P64: period-64 fit beats period-128 | P64: phase within 45° of source | PH90 − PAPER phase shift (expected +90°) |
-|---|---:|---:|---:|---:|
-| tiny | 0.1 | 43% | 37% | +3° (R = 0.55) |
-| tiny | 0.25 | 35% | 45% | +62° (R = 0.41) |
-| tiny | 0.5 | 73% | 90% | +137° (R = 0.31) |
-| tiny | 1 | 57% | 50% | +54° (R = 0.71) |
-| small | 0.1 | 45% | 20% | -12° (R = 0.39) |
-| small | 0.25 | 40% | 30% | -166° (R = 0.77) |
-| small | 0.5 | 82% | 70% | +145° (R = 0.95) |
-| small | 1 | 97% | 100% | +127° (R = 0.96) |
+Share of inputs whose induced oscillation is within 45° of the source sines' phase, and the phase shift produced by building the vector from phase-π/2 sines:
+
+| Model | α | PAPER | AVG | SHUF | PH90 − PAPER shift (expected +90°) |
+|---|---:|---:|---:|---:|---:|
+| tiny | 0.1 | 35% | 40% | 35% | +3° (R = 0.55) |
+| tiny | 0.25 | 48% | 27% | 22% | +62° (R = 0.41) |
+| tiny | 0.5 | 58% | 53% | 23% | +137° (R = 0.31) |
+| tiny | 1 | 12% | 48% | 43% | +54° (R = 0.71) |
+| small | 0.1 | 35% | 33% | 40% | -12° (R = 0.39) |
+| small | 0.25 | 85% | 15% | 20% | -166° (R = 0.77) |
+| small | 0.5 | 98% | 8% | 40% | +145° (R = 0.95) |
+| small | 1 | 83% | 42% | 55% | +127° (R = 0.96) |
+
+| Model | α | P64: period-64 fit beats period-128 | PAPER: period-64 fit beats period-128 |
+|---|---:|---:|---:|
+| tiny | 0.1 | 43% | 52% |
+| tiny | 0.25 | 35% | 45% |
+| tiny | 0.5 | 73% | 27% |
+| tiny | 1 | 57% | 17% |
+| small | 0.1 | 45% | 47% |
+| small | 0.25 | 40% | 35% |
+| small | 0.5 | 82% | 97% |
+| small | 1 | 97% | 100% |

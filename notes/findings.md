@@ -8,14 +8,17 @@
    at 0.66-0.74 (noise vs sine) and 0.51-0.61 (noise vs trend). The gap does not grow with
    size: every pretrained model is at ceiling. Six summary statistics of the input also
    reach 1.00.
-3. **Steering works, and carries the phase of the waveform it was built from** (H3 and H5
-   supported, H4 partly). The paper's vector beats random directions of equal norm by +0.49
-   (tiny) and +0.40 (small) in median R² at α = 0.5, and at α ≥ 0.5 it also beats shuffled
-   token positions and vectors built from random-phase sines (at α = 0.25 on small, shuffled
-   positions do slightly better). On small, the induced oscillation is within 45° of
-   the source sines' phase for 98% of inputs; vectors built from phase-π/2 sines move the
-   output phase consistently but by about 145°, not 90°, and the induced oscillation is faster
-   than the source (fitted periods near 60 steps rather than 128).
+3. **Steering works; position sets the phase** (H3 and H5 supported, H4 partly). The paper's
+   vector beats random directions of equal norm by +0.49 (tiny) and +0.40 (small) in median
+   R² at α = 0.5, and beats vectors built from random-phase sines at α ≥ 0.5. On small, a
+   token-averaged vector induces oscillations as strong as the paper's at α = 0.25-0.5 (a
+   position-shuffled one at α = 0.25), but with the wrong phase: within 45° of the source
+   sines' phase for 8-40% of inputs at those strengths, against 85-98% for the paper's
+   vector (on tiny the separation is weaker). So a position-free direction makes
+   the model oscillate, and the per-token structure copies the phase of the particular sines
+   the vector was built from. Building it from phase-π/2 sines moves the output phase
+   consistently but by about 145°, not 90°; the induced oscillation is also faster than the
+   source (fitted periods near 60 steps rather than 128).
 4. **Fine-tuning moves capability, not probes** (H6 supported on tiny, H7 not supported).
    After 600 steps on aperiodic data, Chronos-T5-tiny's error on held-out sines rises ×1.42
    (95% CI 1.29-1.58) while its error on aperiodic series falls ×0.89; the periodicity probe

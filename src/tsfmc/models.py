@@ -65,7 +65,7 @@ def encoder_states(pipe, x: np.ndarray, batch: int = 32, pool: str | None = "tok
     for i in range(0, len(x), batch):
         ids, mask, _ = tokenize(pipe, x[i : i + batch])
         got = []
-        hooks = [b.register_forward_hook(lambda m, a, o: got.append(o[0].detach())) for b in enc.block]
+        hooks = [b.register_forward_hook(lambda m, a, o, got=got: got.append(o[0].detach())) for b in enc.block]
         try:
             emb = enc.embed_tokens(ids)
             enc(input_ids=ids, attention_mask=mask)
@@ -101,12 +101,14 @@ def steer(pipe, payload: np.ndarray | None, layers=None):
     pay = torch.as_tensor(np.asarray(payload, dtype=np.float32))
     hooks = []
     for li in layers:
+
         def hook(m, a, o, li=li):
             h = o[0]
             add = pay[li]
             if add.shape[0] != 1 and add.shape[0] != h.shape[1]:
                 raise ValueError(f"payload has {add.shape[0]} tokens, input has {h.shape[1]}")
             return (h + add.unsqueeze(0),) + tuple(o[1:])
+
         hooks.append(enc.block[li].register_forward_hook(hook))
     try:
         yield
@@ -116,8 +118,9 @@ def steer(pipe, payload: np.ndarray | None, layers=None):
 
 
 @torch.no_grad()
-def forecast(pipe, x: np.ndarray, horizon: int = 64, num_samples: int = 20, seed: int = 0, payload=None,
-             batch: int = 8):
+def forecast(
+    pipe, x: np.ndarray, horizon: int = 64, num_samples: int = 20, seed: int = 0, payload=None, batch: int = 8
+):
     """Median of ``num_samples`` sampled paths, in the input's units; shape (N, horizon).
     Series are forecast ``batch`` at a time (sampling expands each series num_samples-fold)."""
     torch.manual_seed(seed)
@@ -125,8 +128,12 @@ def forecast(pipe, x: np.ndarray, horizon: int = 64, num_samples: int = 20, seed
     out = []
     with steer(pipe, payload):
         for i in range(0, len(x), batch):
-            s = pipe.predict(torch.as_tensor(x[i : i + batch]), prediction_length=horizon,
-                             num_samples=num_samples, limit_prediction_length=False)
+            s = pipe.predict(
+                torch.as_tensor(x[i : i + batch]),
+                prediction_length=horizon,
+                num_samples=num_samples,
+                limit_prediction_length=False,
+            )
             out.append(s.median(dim=1).values.numpy())
     return np.concatenate(out)
 

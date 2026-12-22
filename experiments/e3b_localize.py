@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "experiments"))
 from e3_finetune import heldout  # noqa: E402
+
 from tsfmc import data, finetune, models, probes  # noqa: E402
 
 torch.set_num_threads(int(__import__("os").environ.get("THREADS", "2")))
@@ -88,8 +89,7 @@ def main():
     rng = np.random.default_rng(777)
     a = data.hard_noise(200, rng, sd=10)
     b = data.hard_sine(200, rng, sd=10, amplitude=(2, 6))
-    stim = {"lowsnr": (np.vstack([a, b]), np.r_[np.zeros(200), np.ones(200)]),
-            "phase": phase_period_stimuli(300, rng)}
+    stim = {"lowsnr": (np.vstack([a, b]), np.r_[np.zeros(200), np.ones(200)]), "phase": phase_period_stimuli(300, rng)}
     sines = heldout()["sines"]
     res = {}
     pre = models.load("tiny")
@@ -106,9 +106,12 @@ def main():
     res["rel_change"] = [float(np.linalg.norm(sf[l] - sp[l]) / np.linalg.norm(sp[l])) for l in range(sp.shape[0])]
     pw, fw = pre.model.model.state_dict(), ft.model.model.state_dict()
     res["weight_rel_change"] = {
-        part: float(np.sqrt(sum(((fw[k] - pw[k]) ** 2).sum().item() for k in pw if k.startswith(part)))
-                    / np.sqrt(sum((pw[k] ** 2).sum().item() for k in pw if k.startswith(part))))
-        for part in ("shared", "encoder", "decoder")}
+        part: float(
+            np.sqrt(sum(((fw[k] - pw[k]) ** 2).sum().item() for k in pw if k.startswith(part)))
+            / np.sqrt(sum((pw[k] ** 2).sum().item() for k in pw if k.startswith(part)))
+        )
+        for part in ("shared", "encoder", "decoder")
+    }
     res["probes"] = {"pretrained": probes_for(pre, stim), "finetuned": probes_for(ft, stim)}
     rand = models.load("tiny", "random", 0)
     res["probes"]["random_init"] = probes_for(rand, stim)

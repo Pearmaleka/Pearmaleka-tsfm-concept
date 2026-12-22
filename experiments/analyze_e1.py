@@ -23,23 +23,35 @@ def main():
             p, q = np.array(pre["acc"]), np.array(rnd)
             null = np.array(pre["perm_null_last"])
             d = {
-                "pre_last": p[-1], "pre_mean": p.mean(), "pre_max": p.max(), "pre_embed": p[0],
-                "rand_last": q[:, -1].mean(), "rand_last_range": [q[:, -1].min(), q[:, -1].max()],
-                "rand_max": q.max(1).mean(), "gap_last": p[-1] - q[:, -1].mean(),
-                "perm_null_last_max": null.max(), "raw_input": inp["raw_scaled"], "summary_stats": inp["summary_stats"],
+                "pre_last": p[-1],
+                "pre_mean": p.mean(),
+                "pre_max": p.max(),
+                "pre_embed": p[0],
+                "rand_last": q[:, -1].mean(),
+                "rand_last_range": [q[:, -1].min(), q[:, -1].max()],
+                "rand_max": q.max(1).mean(),
+                "gap_last": p[-1] - q[:, -1].mean(),
+                "perm_null_last_max": null.max(),
+                "raw_input": inp["raw_scaled"],
+                "summary_stats": inp["summary_stats"],
                 "fisher_pre_last": pre["fisher_in_sample_n20"][-1],
-                "fisher_rand_last": [r[k]["fisher_in_sample_n20"][-1] for k in r
-                                     if k.startswith(f"{size}|random|") and k.endswith(task)],
+                "fisher_rand_last": [
+                    r[k]["fisher_in_sample_n20"][-1] for k in r if k.startswith(f"{size}|random|") and k.endswith(task)
+                ],
                 "n_random_seeds": len(q),
             }
             out[f"{size}|{task}"] = d
-            rows.append(f"| {task} | {size} | {d['pre_embed']:.2f} | {d['pre_last']:.2f} | {d['pre_max']:.2f} | "
-                        f"{d['rand_last']:.2f} ({d['rand_last_range'][0]:.2f}-{d['rand_last_range'][1]:.2f}) | "
-                        f"{d['rand_max']:.2f} | {d['gap_last']:+.2f} | {d['raw_input']:.2f} | {d['summary_stats']:.2f} |")
+            rows.append(
+                f"| {task} | {size} | {d['pre_embed']:.2f} | {d['pre_last']:.2f} | {d['pre_max']:.2f} | "
+                f"{d['rand_last']:.2f} ({d['rand_last_range'][0]:.2f}-{d['rand_last_range'][1]:.2f}) | "
+                f"{d['rand_max']:.2f} | {d['gap_last']:+.2f} | {d['raw_input']:.2f} | {d['summary_stats']:.2f} |"
+            )
     (ROOT / "results" / "e1_summary.json").write_text(json.dumps(out, indent=1, default=float))
-    head = ("| Task | Model | Pretrained, embedding | Pretrained, last layer | Pretrained, best layer | "
-            "Random init, last (range) | Random init, best | Gap at last layer | Input probe | 6 statistics |\n"
-            "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|")
+    head = (
+        "| Task | Model | Pretrained, embedding | Pretrained, last layer | Pretrained, best layer | "
+        "Random init, last (range) | Random init, best | Gap at last layer | Input probe | 6 statistics |\n"
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|"
+    )
     table = head + "\n" + "\n".join(rows)
     (ROOT / "results" / "e1_table.md").write_text(table + "\n")
     print(table)

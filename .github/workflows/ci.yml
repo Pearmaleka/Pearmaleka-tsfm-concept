@@ -1,0 +1,34 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff
+      - run: ruff check src tests experiments
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e ".[dev]"
+      - run: pytest -q
+      - name: Rebuild summaries and figures from the committed results
+        run: |
+          python experiments/analyze_e1.py > /dev/null
+          python experiments/analyze_e2.py tiny small > /dev/null
+          python experiments/analyze_e3.py > /dev/null
+          python experiments/analyze_e3b.py > /dev/null
+          python experiments/figures.py
+          python experiments/make_readme.py
+          git diff --stat --exit-code README.md results/*_table.md

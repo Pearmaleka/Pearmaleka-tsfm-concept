@@ -28,3 +28,4 @@ target-version = "py310"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+ignore = ["E741"]  # `l` is the layer index throughout

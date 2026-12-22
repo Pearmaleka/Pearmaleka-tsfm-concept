@@ -42,10 +42,10 @@ def main():
     m["EoneGapTrendLo"] = fmt(min(h["gap_last"] for h in ht))
     m["EoneGapTrendHi"] = fmt(max(h["gap_last"] for h in ht))
     pt = [e1[f"{s}|paper: constant vs trend"] for s in sizes]
-    m["EoneFisherRandTrendLo"] = sci(min(min(p['fisher_rand_last']) for p in pt))
-    m["EoneFisherRandTrendHi"] = sci(max(max(p['fisher_rand_last']) for p in pt))
-    m["EoneFisherBasePre"] = sci(pt[3]['fisher_pre_last'])
-    m["EoneFisherBaseRandMax"] = sci(max(pt[3]['fisher_rand_last']))
+    m["EoneFisherRandTrendLo"] = sci(min(min(p["fisher_rand_last"]) for p in pt))
+    m["EoneFisherRandTrendHi"] = sci(max(max(p["fisher_rand_last"]) for p in pt))
+    m["EoneFisherBasePre"] = sci(pt[3]["fisher_pre_last"])
+    m["EoneFisherBaseRandMax"] = sci(max(pt[3]["fisher_rand_last"]))
 
     e2 = load("e2_summary.json")
     for t in e2:
@@ -71,7 +71,7 @@ def main():
                     m[f"Etwo{T}Diff{o.capitalize()}{A}"] = fmt(tt["median_diff"])
                     m[f"Etwo{T}Diff{o.capitalize()}{A}Lo"] = fmt(tt["ci"][0])
                     m[f"Etwo{T}Diff{o.capitalize()}{A}Hi"] = fmt(tt["ci"][1])
-                    m[f"Etwo{T}P{o.capitalize()}{A}"] = sci(tt['p_holm'], 0)
+                    m[f"Etwo{T}P{o.capitalize()}{A}"] = sci(tt["p_holm"], 0)
     e3 = load("e3_summary.json") or {}
     for k, d in e3.items():
         size, corpus = k.split("|")
@@ -85,14 +85,20 @@ def main():
         p = d["probe|hard: noise vs sine"]
         m[f"Ethree{T}{C}ProbeBefore"] = fmt(p["before_mean"], 3)
         m[f"Ethree{T}{C}ProbeAfter"] = fmt(p["after_mean"], 3)
-        m[f"Ethree{T}{C}ProbeMaxChange"] = fmt(max(abs(a - b) for a, b in zip(p["after_layers"], p["before_layers"])), 3)
+        m[f"Ethree{T}{C}ProbeMaxChange"] = fmt(
+            max(abs(a - b) for a, b in zip(p["after_layers"], p["before_layers"], strict=True)), 3
+        )
         m[f"Ethree{T}{C}SteerBefore"] = fmt(d["steer|PAPER|1.0"]["before"])
         m[f"Ethree{T}{C}SteerAfter"] = fmt(d["steer|PAPER|1.0"]["after"])
     e3b = load("e3b.json")
     if e3b:
         pre = np.mean(e3b["mae"]["pretrained"])
-        for k, n in [("finetuned", "Full"), ("pretrained + finetuned encoder", "Enc"),
-                     ("pretrained + finetuned decoder", "Dec"), ("pretrained + finetuned shared", "Emb")]:
+        for k, n in [
+            ("finetuned", "Full"),
+            ("pretrained + finetuned encoder", "Enc"),
+            ("pretrained + finetuned decoder", "Dec"),
+            ("pretrained + finetuned shared", "Emb"),
+        ]:
             m[f"Ebee{n}"] = fmt(np.mean(e3b["mae"][k]) / pre)
         m["EbeeCkaLast"] = fmt(e3b["cka"][-1])
         m["EbeeRelLast"] = fmt(e3b["rel_change"][-1])
