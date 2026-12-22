@@ -92,6 +92,30 @@ def summarise(tag):
 def main(tags):
     allout = {t: summarise(t) for t in tags if (ROOT / "results" / f"e2_{t}.json").exists()}
     (ROOT / "results" / "e2_summary.json").write_text(json.dumps(allout, indent=1))
+    lines = ["| Model | α | PAPER | RAND | SHUF | AVG | RPH | PAPER − RAND (95% CI) | PAPER − RPH (95% CI) |",
+             "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    for t, o in allout.items():
+        for a in sorted({float(k.split("|")[1]) for k in o["cells"]}):
+            def cell(c):
+                v = o["cells"].get(f"{c}|{a}")
+                return f"{v['median_r2']:.2f}" if v else "–"
+
+            def diff(c):
+                v = o["tests"].get(f"PAPER-{c}|{a}")
+                return f"{v['median_diff']:+.2f} ({v['ci'][0]:+.2f}, {v['ci'][1]:+.2f})" if v else "–"
+            lines.append(f"| {t} | {a:g} | {cell('PAPER')} | {cell('RAND')} | {cell('SHUF')} | {cell('AVG')} | "
+                         f"{cell('RPH')} | {diff('RAND')} | {diff('RPH')} |")
+    lines += ["", "| Model | α | P64: period-64 fit beats period-128 | P64: phase within 45° of source | "
+                  "PH90 − PAPER phase shift (expected +90°) |", "|---|---:|---:|---:|---:|"]
+    for t, o in allout.items():
+        for a in sorted({float(k.split("|")[1]) for k in o["cells"]}):
+            p64 = o["cells"].get(f"P64|{a}")
+            sh = o["tests"].get(f"phase_shift_PH90-PAPER|{a}")
+            if not p64 or not sh:
+                continue
+            lines.append(f"| {t} | {a:g} | {p64['r2_64_gt_128']:.0%} | {p64['share_within_pi4']:.0%} | "
+                         f"{np.degrees(sh['circ_mean']):+.0f}° (R = {sh['resultant']:.2f}) |")
+    (ROOT / "results" / "e2_table.md").write_text("\n".join(lines) + "\n")
     for t, o in allout.items():
         print(f"== {t}")
         for k, c in o["cells"].items():
