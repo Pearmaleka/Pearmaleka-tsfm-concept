@@ -9,7 +9,7 @@ description = "Controls for concept probing and steering in time-series foundati
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Le Nam Khanh" }]
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = ["chronos-forecasting>=2.0", "transformers>=4.56", "torch>=2.2", "scikit-learn>=1.3", "numpy", "scipy", "matplotlib"]
 
 [project.optional-dependencies]
@@ -24,7 +24,7 @@ pythonpath = ["src"]
 
 [tool.ruff]
 line-length = 120
-target-version = "py311"
+target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
