@@ -75,4 +75,9 @@ def main(size, corpus, steps=600, seed=0):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 600)
+    main(
+        sys.argv[1],
+        sys.argv[2],
+        int(sys.argv[3]) if len(sys.argv) > 3 else 600,
+        int(sys.argv[4]) if len(sys.argv) > 4 else 0,
+    )

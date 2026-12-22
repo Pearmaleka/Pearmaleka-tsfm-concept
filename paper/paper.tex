@@ -3,7 +3,7 @@
 \usepackage{amsmath,amssymb,booktabs,graphicx,hyperref,natbib}
 \usepackage[T1]{fontenc}
 \input{numbers.tex}
-\title{Decodable but unused: controls for concept probing and steering in a time-series foundation model}
+\title{Probes do not track capability: controls for concept probing and steering in a time-series foundation model}
 \author{Le Nam Khanh\\The Hong Kong Polytechnic University}
 \date{December 2026}
 
@@ -27,20 +27,22 @@ was built from. (iii)~Fine-tuning
 Chronos-T5-tiny on aperiodic data raises its error on sines by a factor of
 \EthreeTinyAperiodicSineRatio{} (95\% CI \EthreeTinyAperiodicSineLo--\EthreeTinyAperiodicSineHi)
 while every periodicity probe, including three that are far from ceiling, is unchanged.
-Half of the damage sits in the encoder, whose states move substantially (CKA \EbeeCkaLast{} at
-the last layer). The information stays decodable; what changes is how it is used. Hypotheses
+Swapping the fine-tuned encoder alone into the pretrained model reproduces about half of the
+damage, although its states move substantially (CKA \EbeeCkaLast{} at the last layer). The
+information stays decodable while the ability to use it declines. Hypotheses
 were registered before the main runs.
 \end{abstract}
 
 \section{Introduction}
 Probing asks whether a property can be read linearly from a model's hidden states; steering
-asks whether adding a direction changes behaviour. In language models both methods come with
+asks whether adding a direction changes behaviour \citep{turner2023steering}. In language models both methods come with
 well-known caveats: a probe can succeed because the probe, not the model, does the work
 \citep{hewitt2019control,belinkov2022probing}, and decodable information need not be used
 \citep{ravichander2021probing,elazar2021amnesic}. Studies of TSFMs have started to adopt
 random-initialisation and input baselines for probing
-\citep{randinit2026,mavani2026,sparseevents2026}. Steering in TSFMs, and the relation between
-probe accuracy and behaviour, have received less scrutiny.
+\citep{randinit2026,mavani2026,sparseevents2026}, while concept-probing studies of Chronos and
+MOMENT have so far used pretrained checkpoints alone \citep{semantics2025}. Steering in TSFMs,
+and the relation between probe accuracy and behaviour, have received less scrutiny.
 
 \citet{wilinski2025} (ICML 2025) report that Chronos and MOMENT represent periodicity and
 trend in linearly separable form, localise these concepts by layer with an in-sample Fisher
@@ -91,7 +93,7 @@ reach 1.00 by layer 1 or 2, random weights stay at
 The gap does not grow with size, because all four models are at ceiling; six summary
 statistics also reach \EoneStatsSine.
 
-\subsection{E2: steering works, and copies a particular waveform}
+\subsection{E2: steering works; token position sets the phase}
 On tiny at $\alpha=0.5$, the median $R^2$ of a period-128 fit to the forecast change is
 \EtwoTinyPaperHalf{} for PAPER against \EtwoTinyRandHalf{} for RAND (difference
 \EtwoTinyDiffRandHalf, 95\% CI \EtwoTinyDiffRandHalfLo{} to \EtwoTinyDiffRandHalfHi); on
@@ -124,7 +126,7 @@ Because the noise-vs-sine probe is at ceiling, a constant probe could hide a cha
 the tiny fine-tune (the loss curve is identical) and kept the weights. Swapping parts into the
 pretrained model: the fine-tuned encoder stack alone raises sine error by a factor of
 \EbeeEnc, the decoder stack alone by \EbeeDec, the tied embedding and output head by \EbeeEmb;
-the full model, \EbeeFull. The encoder's states move: linear CKA \EbeeCkaLast{} and relative
+the full model, \EbeeFull. The encoder's states move: linear CKA \citep{kornblith2019cka} \EbeeCkaLast{} and relative
 change \EbeeRelLast{} at the last layer, for a \EbeeWeightEnc\% change in encoder weights.
 Yet probes far from ceiling are unchanged: low-SNR noise vs sine \EbeeLowsnrPre{} before,
 \EbeeLowsnrFt{} after (random weights \EbeeLowsnrRand); ridge $R^2$ for the sine's phase
@@ -134,8 +136,8 @@ layers whose change accounts for half of the lost ability.
 
 \section{Discussion}
 Probe accuracy measured what is present in the representation, not what the model does with
-it: fine-tuning changed a quarter of the forecasting ability through the encoder while every
-linear readout of periodicity stayed where it was. This is the TSFM counterpart of the
+it: the fine-tuned encoder alone accounts for about half of the added error on sines, while
+every linear readout of periodicity we tried stayed where it was. This is the TSFM counterpart of the
 language-model finding that decodability does not entail use \citep{ravichander2021probing},
 and it cautions against reading probe curves as maps of capability, before or after
 fine-tuning. It also differs from the view that fine-tuning harms by distorting pretrained
@@ -146,8 +148,12 @@ of the waveforms it was built from; claims that steering ``adds a concept'' shou
 against phase, position and random-direction controls.
 
 \textbf{Limitations.} Models up to Chronos-T5-base on CPU (the paper uses Chronos-T5-large and
-MOMENT-large); the hard probing tasks reach ceiling; E3 uses one seed and synthetic corpora;
-E3b is exploratory; the steering outcome is measured over half a source period.
+MOMENT-large), and steering only on tiny and small; the hard probing tasks reach ceiling, so E1
+cannot show growth with size; E3 uses synthetic corpora and short fine-tunes; E3b is
+exploratory and on tiny only; the steering outcome is measured over half a source period, and
+the module swaps are not additive, so ``half'' is approximate. We do not show that the
+pretrained model uses the probed information either; only that probe accuracy did not follow
+the loss of ability.
 
 \textbf{Reproducibility.} Code, raw results, the pre-registration and a critique log are at
 \url{https://github.com/Pearmaleka/tsfm-concepts}; every number in this note is generated

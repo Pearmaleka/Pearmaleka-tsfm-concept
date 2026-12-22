@@ -17,6 +17,51 @@ def boot_ratio(a, b, n=2000):
     return float(np.percentile(r, 2.5)), float(np.percentile(r, 97.5))
 
 
+def seed_table(r, out):
+    """Exploratory: the same fine-tune with other training seeds (data order and dropout)."""
+    rows = []
+    for key, ft in r.items():
+        size, corpus, _, seed = key.split("|")
+        if corpus == "none" or seed == "0":
+            continue
+        base = next(v for k, v in r.items() if k.startswith(f"{size}|none|"))
+        sine = np.array(ft["mae_sines"]).mean() / np.array(base["mae_sines"]).mean()
+        aper = np.array(ft["mae_aperiodic"]).mean() / np.array(base["mae_aperiodic"]).mean()
+        pa, pb = np.array(ft["probe|hard: noise vs sine"]), np.array(base["probe|hard: noise vs sine"])
+        rows.append((size, corpus, int(seed), sine, aper, float(np.abs(pa - pb).max())))
+    if not rows:
+        return ""
+    for size, corpus in {(a, b) for a, b, *_ in rows}:
+        d0 = out[f"{size}|{corpus}"]
+        p0 = d0["probe|hard: noise vs sine"]
+        allr = [
+            (
+                0,
+                d0["mae_sines"]["ratio"],
+                d0["mae_aperiodic"]["ratio"],
+                max(abs(a - b) for a, b in zip(p0["after_layers"], p0["before_layers"], strict=True)),
+            )
+        ]
+        allr += [(sd, a, b, c) for z, cc, sd, a, b, c in rows if (z, cc) == (size, corpus)]
+        out[f"{size}|{corpus}|seeds"] = [
+            dict(zip(("seed", "sine_ratio", "aper_ratio", "probe_max_change"), x, strict=True)) for x in sorted(allr)
+        ]
+    lines = [
+        "Exploratory: other training seeds (data order and dropout), same evaluation.",
+        "",
+        "| Model | Fine-tuned on | Seed | Error on sines | Error on aperiodic series | Largest probe change |",
+        "|---|---|---:|---:|---:|---:|",
+    ]
+    for k in sorted(k for k in out if k.endswith("|seeds")):
+        size, corpus, _ = k.split("|")
+        for x in out[k]:
+            lines.append(
+                f"| {size} | {corpus} | {x['seed']} | ×{x['sine_ratio']:.2f} | ×{x['aper_ratio']:.2f} | "
+                f"{x['probe_max_change']:.3f} |"
+            )
+    return "\n".join(lines)
+
+
 def main():
     r = json.loads((ROOT / "results" / "e3.json").read_text())
     out, lines = {}, []
@@ -25,7 +70,7 @@ def main():
         if base is None:
             continue
         for corpus in ("aperiodic", "periodic"):
-            ft = next((v for k, v in r.items() if k.startswith(f"{size}|{corpus}|")), None)
+            ft = next((v for k, v in r.items() if k.startswith(f"{size}|{corpus}|") and k.endswith("|0")), None)
             if ft is None:
                 continue
             d = {}
@@ -77,6 +122,9 @@ def main():
         "|---|---|---|---|---|---|---|"
     )
     table = head + "\n" + "\n".join(lines)
+    seeds = seed_table(r, out)
+    if seeds:
+        table += "\n\n" + seeds
     (ROOT / "results" / "e3_table.md").write_text(table + "\n")
     print(table)
 

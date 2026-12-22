@@ -194,8 +194,10 @@ See [`notes/critique.md`](notes/critique.md) for the full list. The main ones:
   concept structure grows with size.
 - E2 covers tiny and small. Steering base with 20 forecast samples per input did not fit in
   8 GB of RAM alongside the other runs.
-- E3 uses one seed, synthetic corpora and a short fine-tune (600 steps for tiny, 300 for small,
-  where each step accumulates four micro-batches of four series to fit in memory).
+- E3 uses synthetic corpora and short fine-tunes (600 steps for tiny, 300 for small, where each
+  step accumulates four micro-batches of four series to fit in memory). The training loss is
+  nearly flat and weights move by under 1%, yet held-out errors change; these are light-touch
+  fine-tunes. The pre-registered runs use one training seed; extra seeds for tiny are exploratory.
 - The outcome measure in E2 (a half-cycle sinusoid fit) is permissive. Random directions reach
   median R² 0.07-0.35, so conditions are compared with each other, and the mechanistic claims
   rest on the period and phase tests.
@@ -213,7 +215,8 @@ python experiments/analyze_e1.py && python experiments/analyze_e2.py tiny small 
 python experiments/figures.py && python experiments/make_readme.py
 ```
 
-Raw per-input results are in [`results/`](results). Pretrained weights come from the
+Tested with Python 3.13, torch 2.16, transformers 5.27 and chronos-forecasting 3.0 on a
+2-core CPU with 8 GB of RAM. Raw per-input results are in [`results/`](results). Pretrained weights come from the
 `amazon/chronos-t5-*` repositories on Hugging Face.
 
 ## Layout
