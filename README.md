@@ -56,6 +56,27 @@ labelled exploratory.
    weights: 0.52, 0.01, 0.00).
 <!-- /FINDINGS -->
 
+## Try it
+
+```bash
+pip install -e .
+python examples/quickstart.py      # Chronos-T5-tiny, about a minute on CPU
+```
+
+```
+paper: constant vs sine, Chronos-T5-tiny, held-out accuracy by layer (0 = embedding)
+  pretrained      1.00 1.00 1.00 1.00 1.00
+  random weights  1.00 1.00 1.00 1.00 1.00
+  input probe     1.00
+hard: noise vs sine, Chronos-T5-tiny, held-out accuracy by layer (0 = embedding)
+  pretrained      0.83 0.98 0.98 0.99 1.00
+  random weights  0.66 0.66 0.66 0.66 0.66
+  input probe     0.53
+```
+
+The first task cannot tell a trained model from an untrained one; the second can. The same
+three rows are a cheap check for any probing claim about a time-series model.
+
 ## E1. Probing with controls
 
 Held-out accuracy (5-fold) of a logistic probe on each layer's token-mean state, 200 series
@@ -230,6 +251,7 @@ src/tsfmc/probes.py     held-out probes, the paper's in-sample Fisher ratio, inp
 src/tsfmc/steering.py   steering vectors, control conditions, period and phase fits
 src/tsfmc/finetune.py   fine-tuning corpora and training loop
 experiments/            one script per experiment, analysis, figures, README tables
+examples/quickstart.py  the probing controls on one model in a minute
 notes/                  pre-registration and critique log
 ```
 
