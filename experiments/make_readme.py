@@ -4,7 +4,8 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-BLOCKS = {"E1": "results/e1_table.md", "E2": "results/e2_table.md", "E3": "results/e3_table.md"}
+BLOCKS = {"E1": "results/e1_table.md", "E2": "results/e2_table.md", "E3": "results/e3_table.md",
+          "E3B": "results/e3b_table.md", "FINDINGS": "notes/findings.md"}
 
 
 def main():
