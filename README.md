@@ -184,6 +184,8 @@ Probes that are not at ceiling (held-out; last layer, and best layer in brackets
 Relative weight change: encoder 0.0070, decoder 0.0074, shared embedding 0.0058.
 <!-- /E3B -->
 
+![E3b](figures/e3_capability_vs_probes.png)
+
 ## Limits
 
 See [`notes/critique.md`](notes/critique.md) for the full list. The main ones:

@@ -3,6 +3,7 @@
 \usepackage{amsmath,amssymb,booktabs,graphicx,hyperref,natbib}
 \usepackage[T1]{fontenc}
 \input{numbers.tex}
+\graphicspath{{../figures/}}
 \title{Probes do not track capability: controls for concept probing and steering in a time-series foundation model}
 \author{Le Nam Khanh\\The Hong Kong Polytechnic University}
 \date{December 2026}
@@ -109,7 +110,17 @@ induced oscillations are faster than the source (fitted periods near 60 steps in
 so the pre-registered period test (P64 fits period 64 better than 128) does not separate
 conditions. We therefore read H4 as partly supported: a position-free direction carries
 ``oscillate'', while the per-token structure carries the phase of particular training
-waveforms. On tiny the same pattern is weaker.
+waveforms. On tiny the same pattern is weaker (Figure~\ref{fig:e2}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.82\linewidth]{e2_steering.png}
+\caption{Steering on 60 aperiodic inputs. Top: median $R^2$ of a period-128 sinusoid fitted to
+the forecast change (bands: 95\% bootstrap CI). Bottom: share of inputs whose induced
+oscillation is within $45^\circ$ of the phase of the sines the vector was built from (dashed:
+chance). On small, AVG matches PAPER in strength at $\alpha\le0.5$ but not in phase.}
+\label{fig:e2}
+\end{figure}
 
 \subsection{E3: fine-tuning moves capability, not probes}
 After 600 steps on aperiodic data, Chronos-T5-tiny's error on held-out sines rises by a factor
@@ -132,7 +143,17 @@ Yet probes far from ceiling are unchanged: low-SNR noise vs sine \EbeeLowsnrPre{
 \EbeeLowsnrFt{} after (random weights \EbeeLowsnrRand); ridge $R^2$ for the sine's phase
 \EbeePhasePre{} and \EbeePhaseFt{} (random \EbeePhaseRand); for log period \EbeePeriodPre{}
 and \EbeePeriodFt. The periodicity information survives, and remains decodable from the very
-layers whose change accounts for half of the lost ability.
+layers whose change accounts for half of the lost ability (Figure~\ref{fig:e3}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{e3_capability_vs_probes.png}
+\caption{Chronos-T5-tiny after 600 steps of fine-tuning on aperiodic data. Left: error on 64
+held-out sines when the whole fine-tuned model, or one fine-tuned part inside the pretrained
+model, is used (95\% paired bootstrap CI). Right: three probes that are not at ceiling, on the
+last encoder layer.}
+\label{fig:e3}
+\end{figure}
 
 \section{Discussion}
 Probe accuracy measured what is present in the representation, not what the model does with
